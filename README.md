@@ -33,6 +33,37 @@ GPIO 19/21/22 ── [150Ω] ── (+ chân dài) LED (− chân ngắn) ──
 - Đèn mờ thì hạ điện trở xuống 100Ω. Riêng đèn xanh lá có thể xuống 47Ω. Đèn đỏ, vàng không dùng dưới 100Ω.
 - Không nối vào VIN, 3V3, EN.
 
+## Chương trình chính thức (`esp32_rating`)
+
+Dùng với VietPOS Desktop. POS tự tìm thiết bị khi cắm USB, không cần chọn cổng.
+
+**Luồng:**
+1. Thanh toán xong, POS gửi `ARM <mã đơn> 60`: cả 3 đèn sáng, mời khách bấm trong 60 giây.
+2. Khách bấm 1 nút: ESP32 gửi `RATE <mã đơn> <1|2|3>`, đèn nút đó nháy 3 lần rồi tắt. Mỗi đơn chỉ nhận 1 lần bấm.
+3. POS lưu đánh giá (mất mạng thì gửi bù sau) và trả `ACK <mã đơn>`. Chưa có ACK thì ESP32 gửi lại mỗi 1,5 giây.
+4. Khách không bấm: hết giờ thì đèn tắt, ESP32 báo `EXPIRED <mã đơn>`. Đơn mới thay đơn đang chờ.
+
+**Giao thức** (USB serial 115200, mỗi lệnh một dòng):
+
+| Chiều | Lệnh | Trả lời / ý nghĩa |
+|---|---|---|
+| POS → ESP32 | `PING` | `PONG VIETPOS-RATING 1` |
+| POS → ESP32 | `ARM <mã đơn> <giây>` | `ARMED <mã đơn>` |
+| POS → ESP32 | `DISARM` | `DISARMED` |
+| POS → ESP32 | `ACK <mã đơn>` | Ngừng gửi lại `RATE` |
+| ESP32 → POS | `HELLO VIETPOS-RATING 1` | Khi khởi động. POS dùng dòng này để nhận ra thiết bị |
+| ESP32 → POS | `RATE <mã đơn> <1\|2\|3>` | 1 = không hài lòng, 2 = bình thường, 3 = hài lòng |
+| ESP32 → POS | `EXPIRED <mã đơn>` | Hết giờ chờ |
+| ESP32 → POS | `ERR <lý do>` | Lệnh sai |
+
+**Đèn D2 trên board:** sáng liên tục là đang kết nối POS. Chớp ngắn mỗi 2 giây là chưa có POS.
+
+**Nhận diện thiết bị:** POS không gửi gì vào cổng lạ. POS khởi động lại board qua chân RTS rồi chờ dòng `HELLO`, nên không làm phiền máy in hay thiết bị USB-serial khác.
+
+**Windows:** cài driver CH340 một lần. macOS đã có sẵn.
+
+Nạp: thay `esp32_rating_test` bằng `esp32_rating` trong các lệnh bên dưới.
+
 ## Chương trình thử (`esp32_rating_test`)
 
 Kiểm tra dây nối, chưa kết nối POS.
