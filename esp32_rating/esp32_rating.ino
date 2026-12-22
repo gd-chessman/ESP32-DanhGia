@@ -3,9 +3,9 @@
 //
 // POS -> ESP32:
 //   PING                    -> PONG VIETPOS-RATING 1
-//   ARM <mã đơn> <giây>     -> ARMED <mã đơn>     (bật 3 đèn mời khách bấm; lệnh mới thay lệnh cũ)
+//   ARM <mã đơn> <giây>     -> ARMED <mã đơn>     (đèn vàng nháy mời khách bấm; lệnh mới thay lệnh cũ)
 //   DISARM                  -> DISARMED           (tắt đèn, bỏ đơn đang chờ)
-//   ACK <mã đơn>            -> (ngừng gửi lại RATE của đơn đó)
+//   ACK <mã đơn>            -> (POS đã lưu: ngừng gửi lại RATE, đèn xanh lá sáng 3 giây)
 // ESP32 -> POS:
 //   HELLO VIETPOS-RATING 1  (khi khởi động)
 //   RATE <mã đơn> <1|2|3>   (1 = không hài lòng, 2 = bình thường, 3 = hài lòng; gửi lại tới khi có ACK)
@@ -14,12 +14,16 @@
 
 const char* PROTO = "VIETPOS-RATING 1";
 const int BUTTONS[3] = {25, 26, 27};   // nút 1, 2, 3 nối xuống GND
-const int LEDS[3] = {19, 21, 22};      // đỏ, vàng, xanh lá
-const int BOARD_LED = 2;
+// Mỗi đèn một việc.
+const int LED_LINK = 19;    // xanh dương: sáng = đã kết nối POS, nháy = chưa kết nối
+const int LED_INVITE = 21;  // vàng: nháy trong lúc chờ khách bấm
+const int LED_OK = 22;      // xanh lá: sáng 3 giây khi POS đã nhận đánh giá
+const int BOARD_LED = 2;    // đèn trên board, giống đèn kết nối
 
 const unsigned long DEBOUNCE_MS = 30;
-const unsigned long BLINK_MS = 150;          // nháy xác nhận sau khi bấm
-const int BLINK_TIMES = 3;
+const unsigned long LINK_BLINK_MS = 500;      // nháy đèn kết nối khi chưa nối được POS
+const unsigned long INVITE_BLINK_MS = 300;    // nháy đèn mời đánh giá
+const unsigned long OK_ON_MS = 3000;          // đèn bấm thành công
 const unsigned long RESEND_MS = 1500;         // gửi lại RATE nếu POS chưa ACK
 const int RESEND_MAX = 20;
 const unsigned long LINK_TIMEOUT_MS = 15000;  // không nhận PING quá lâu = coi như mất POS
@@ -39,20 +43,15 @@ int rateValue = 0;
 unsigned long rateSentAt = 0;
 int rateSends = 0;
 
-int blinkLed = -1;
-unsigned long blinkStart = 0;
+bool okOn = false;
+unsigned long okStart = 0;
 
 unsigned long lastHostAt = 0;
 String lineBuf;
 
-void allLeds(bool on) {
-  for (int i = 0; i < 3; i++) digitalWrite(LEDS[i], on ? HIGH : LOW);
-}
-
 void disarm() {
   armed = false;
   armedKey = "";
-  if (blinkLed < 0) allLeds(false);
 }
 
 bool validKey(const String& k) {
@@ -77,7 +76,11 @@ void handleLine(String line) {
   if (line == "PING") { Serial.print("PONG "); Serial.println(PROTO); return; }
   if (line == "DISARM") { disarm(); Serial.println("DISARMED"); return; }
   if (line.startsWith("ACK ")) {
-    if (ratePending && line.substring(4) == rateKey) ratePending = false;
+    if (ratePending && line.substring(4) == rateKey) {
+      ratePending = false;
+      okOn = true;          // POS đã nhận → báo bấm thành công
+      okStart = millis();
+    }
     return;
   }
   if (line.startsWith("ARM ")) {
@@ -91,8 +94,7 @@ void handleLine(String line) {
     armed = true;
     armedKey = key;
     armedUntil = millis() + (unsigned long)sec * 1000UL;
-    blinkLed = -1;
-    allLeds(true);
+    okOn = false;
     Serial.print("ARMED "); Serial.println(key);
     return;
   }
@@ -120,22 +122,20 @@ void onPress(int idx) {
   sendRate();
   armed = false;      // mỗi đơn chỉ nhận 1 lần bấm
   armedKey = "";
-  allLeds(false);
-  blinkLed = idx;
-  blinkStart = millis();
 }
 
 void setup() {
   Serial.begin(115200);
   pinMode(BOARD_LED, OUTPUT);
+  const int leds[3] = {LED_LINK, LED_INVITE, LED_OK};
   for (int i = 0; i < 3; i++) {
     pinMode(BUTTONS[i], INPUT_PULLUP);
-    pinMode(LEDS[i], OUTPUT);
+    pinMode(leds[i], OUTPUT);
     stableState[i] = lastRead[i] = digitalRead(BUTTONS[i]);
     changedAt[i] = 0;
   }
-  // Kiểm tra đèn khi cắm điện.
-  for (int i = 0; i < 3; i++) { digitalWrite(LEDS[i], HIGH); delay(200); digitalWrite(LEDS[i], LOW); }
+  // Kiểm tra đèn khi cắm điện: xanh dương → vàng → xanh lá.
+  for (int i = 0; i < 3; i++) { digitalWrite(leds[i], HIGH); delay(200); digitalWrite(leds[i], LOW); }
   Serial.print("HELLO "); Serial.println(PROTO);
 }
 
@@ -162,18 +162,16 @@ void loop() {
     else sendRate();
   }
 
-  // Nháy đèn của nút vừa bấm để khách biết đã ghi nhận.
-  if (blinkLed >= 0) {
-    unsigned long t = now - blinkStart;
-    if (t >= (unsigned long)BLINK_TIMES * 2 * BLINK_MS) {
-      digitalWrite(LEDS[blinkLed], LOW);
-      blinkLed = -1;
-    } else {
-      digitalWrite(LEDS[blinkLed], ((t / BLINK_MS) % 2 == 0) ? HIGH : LOW);
-    }
-  }
+  // Đèn xanh lá: sáng 3 giây sau khi POS xác nhận đã nhận đánh giá.
+  if (okOn && now - okStart >= OK_ON_MS) okOn = false;
+  digitalWrite(LED_OK, okOn ? HIGH : LOW);
 
-  // Đèn D2: sáng liên tục = đang kết nối POS; chớp ngắn mỗi 2 giây = chưa có POS.
+  // Đèn vàng: nháy trong lúc chờ khách bấm.
+  digitalWrite(LED_INVITE, (armed && (now / INVITE_BLINK_MS) % 2 == 0) ? HIGH : LOW);
+
+  // Đèn xanh dương (và D2 trên board): sáng = đã kết nối POS, nháy = chưa kết nối.
   bool linked = lastHostAt != 0 && now - lastHostAt < LINK_TIMEOUT_MS;
-  digitalWrite(BOARD_LED, linked ? HIGH : ((now % 2000) < 60 ? HIGH : LOW));
+  bool linkOn = linked || (now / LINK_BLINK_MS) % 2 == 0;
+  digitalWrite(LED_LINK, linkOn ? HIGH : LOW);
+  digitalWrite(BOARD_LED, linkOn ? HIGH : LOW);
 }

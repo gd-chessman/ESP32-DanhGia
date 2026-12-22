@@ -9,7 +9,7 @@ Bộ 3 nút bấm có đèn, cắm USB vào máy POS. Khách bấm 1 trong 3 m�
 | ESP32 DevKit 30 chân (USB-C, chip USB CH340) | 1 |
 | Cáp USB-C có truyền dữ liệu | 1 |
 | Nút nhấn | 3 |
-| LED 5 mm: đỏ, vàng, xanh lá | 3 |
+| LED 5 mm: xanh dương, vàng, xanh lá | 3 |
 | Điện trở 150Ω (dự phòng 100Ω, 47Ω) | 3 |
 | Dây điện, chân cắm header 15 chân × 2 | 1 bộ |
 
@@ -20,9 +20,9 @@ Bộ 3 nút bấm có đèn, cắm USB vào máy POS. Khách bấm 1 trong 3 m�
 | Nút 1 – Không hài lòng | GPIO 25 |
 | Nút 2 – Bình thường | GPIO 26 |
 | Nút 3 – Hài lòng | GPIO 27 |
-| Đèn đỏ | GPIO 19 |
-| Đèn vàng | GPIO 21 |
-| Đèn xanh lá | GPIO 22 |
+| Đèn xanh dương – kết nối | GPIO 19 |
+| Đèn vàng – mời đánh giá | GPIO 21 |
+| Đèn xanh lá – bấm thành công | GPIO 22 |
 
 ```
 GPIO 25/26/27 ──── [Nút] ──── GND
@@ -30,18 +30,29 @@ GPIO 19/21/22 ── [150Ω] ── (+ chân dài) LED (− chân ngắn) ──
 ```
 
 - Nút dùng điện trở kéo lên bên trong ESP32, không cần điện trở ngoài.
-- Đèn mờ thì hạ điện trở xuống 100Ω. Riêng đèn xanh lá có thể xuống 47Ω. Đèn đỏ, vàng không dùng dưới 100Ω.
+- Đèn mờ thì hạ điện trở xuống 100Ω. Đèn xanh lá và xanh dương có thể xuống 47Ω. Đèn vàng không dùng dưới 100Ω.
+- Đèn xanh dương cần 2,8–3,3V, gần bằng 3,3V của chân ESP32, nên có thể mờ. Nên chọn loại điện áp thấp (khoảng 2,8–3,0V) và dùng điện trở 47Ω.
 - Không nối vào VIN, 3V3, EN.
 
 ## Chương trình chính thức (`esp32_rating`)
 
 Dùng với VietPOS Desktop. POS tự tìm thiết bị khi cắm USB, không cần chọn cổng.
 
+**Đèn:** mỗi đèn một việc.
+
+| Đèn | Sáng như nào |
+|---|---|
+| Xanh dương (GPIO 19) | Sáng liên tục: đã kết nối POS. Nháy: chưa kết nối được |
+| Vàng (GPIO 21) | Nháy trong lúc chờ khách bấm |
+| Xanh lá (GPIO 22) | Sáng 3 giây khi POS đã nhận đánh giá |
+
+Khi cắm điện, 3 đèn lần lượt sáng (xanh dương → vàng → xanh lá) để kiểm tra. Đèn D2 trên board sáng giống đèn xanh dương.
+
 **Luồng:**
-1. Thanh toán xong, POS gửi `ARM <mã đơn> 60`: cả 3 đèn sáng, mời khách bấm trong 60 giây.
-2. Khách bấm 1 nút: ESP32 gửi `RATE <mã đơn> <1|2|3>`, đèn nút đó nháy 3 lần rồi tắt. Mỗi đơn chỉ nhận 1 lần bấm.
-3. POS lưu đánh giá (mất mạng thì gửi bù sau) và trả `ACK <mã đơn>`. Chưa có ACK thì ESP32 gửi lại mỗi 1,5 giây.
-4. Khách không bấm: hết giờ thì đèn tắt, ESP32 báo `EXPIRED <mã đơn>`. Đơn mới thay đơn đang chờ.
+1. Thanh toán xong, POS gửi `ARM <mã đơn> 60`: đèn vàng nháy, mời khách bấm trong 60 giây.
+2. Khách bấm 1 nút: đèn vàng tắt, ESP32 gửi `RATE <mã đơn> <1|2|3>`. Mỗi đơn chỉ nhận 1 lần bấm.
+3. POS lưu đánh giá (mất mạng thì gửi bù sau) và trả `ACK <mã đơn>`: đèn xanh lá sáng 3 giây. Chưa có ACK thì ESP32 gửi lại mỗi 1,5 giây.
+4. Khách không bấm: hết giờ thì đèn vàng tắt, ESP32 báo `EXPIRED <mã đơn>`. Đơn mới thay đơn đang chờ.
 
 **Giao thức** (USB serial 115200, mỗi lệnh một dòng):
 
@@ -55,8 +66,6 @@ Dùng với VietPOS Desktop. POS tự tìm thiết bị khi cắm USB, không c�
 | ESP32 → POS | `RATE <mã đơn> <1\|2\|3>` | 1 = không hài lòng, 2 = bình thường, 3 = hài lòng |
 | ESP32 → POS | `EXPIRED <mã đơn>` | Hết giờ chờ |
 | ESP32 → POS | `ERR <lý do>` | Lệnh sai |
-
-**Đèn D2 trên board:** sáng liên tục là đang kết nối POS. Chớp ngắn mỗi 2 giây là chưa có POS.
 
 **Nhận diện thiết bị:** POS không gửi gì vào cổng lạ. POS khởi động lại board qua chân RTS rồi chờ dòng `HELLO`, nên không làm phiền máy in hay thiết bị USB-serial khác.
 
