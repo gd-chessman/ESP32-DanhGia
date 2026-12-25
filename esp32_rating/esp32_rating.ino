@@ -23,7 +23,9 @@ const int BOARD_LED = 2;    // đèn trên board, giống đèn kết nối
 const unsigned long DEBOUNCE_MS = 30;
 const unsigned long LINK_BLINK_MS = 500;      // nháy đèn kết nối khi chưa nối được POS
 const unsigned long INVITE_BLINK_MS = 300;    // nháy đèn mời đánh giá
-const unsigned long OK_ON_MS = 3000;          // đèn bấm thành công
+const unsigned long OK_ON_MS = 3000;
+const unsigned long STARTUP_BLINK_MS = 250;        // nháy kiểm tra đèn khi cắm điện
+const unsigned long STARTUP_BLINK_TOTAL_MS = 3000;          // đèn bấm thành công
 const unsigned long RESEND_MS = 1500;         // gửi lại RATE nếu POS chưa ACK
 const int RESEND_MAX = 20;
 const unsigned long LINK_TIMEOUT_MS = 15000;  // không nhận PING quá lâu = coi như mất POS
@@ -47,6 +49,7 @@ bool okOn = false;
 unsigned long okStart = 0;
 
 unsigned long lastHostAt = 0;
+unsigned long startupUntil = 0;
 String lineBuf;
 
 void disarm() {
@@ -134,14 +137,10 @@ void setup() {
     stableState[i] = lastRead[i] = digitalRead(BUTTONS[i]);
     changedAt[i] = 0;
   }
-  // Kiểm tra đèn khi cắm điện: cả 3 đèn nháy cùng lúc trong 3 giây rồi tắt.
-  for (int n = 0; n < 6; n++) {
-    for (int i = 0; i < 3; i++) digitalWrite(leds[i], HIGH);
-    delay(250);
-    for (int i = 0; i < 3; i++) digitalWrite(leds[i], LOW);
-    delay(250);
-  }
+  // Báo HELLO ngay để POS nhận ra thiết bị (POS chỉ chờ HELLO khoảng 3 giây sau khi khởi động lại board).
   Serial.print("HELLO "); Serial.println(PROTO);
+  // Kiểm tra đèn khi cắm điện: cả 3 đèn nháy cùng lúc trong 3 giây rồi tắt (chạy trong loop, không chặn).
+  startupUntil = millis() + STARTUP_BLINK_TOTAL_MS;
 }
 
 void loop() {
@@ -165,6 +164,16 @@ void loop() {
   if (ratePending && now - rateSentAt >= RESEND_MS) {
     if (rateSends >= RESEND_MAX) ratePending = false;
     else sendRate();
+  }
+
+  // Vừa cắm điện: cả 3 đèn nháy cùng lúc, nút và lệnh POS vẫn được xử lý bình thường.
+  if ((long)(now - startupUntil) < 0) {
+    bool on = (now / STARTUP_BLINK_MS) % 2 == 0;
+    digitalWrite(LED_LINK, on ? HIGH : LOW);
+    digitalWrite(LED_INVITE, on ? HIGH : LOW);
+    digitalWrite(LED_OK, on ? HIGH : LOW);
+    digitalWrite(BOARD_LED, on ? HIGH : LOW);
+    return;
   }
 
   // Đèn xanh lá: sáng 3 giây sau khi POS xác nhận đã nhận đánh giá.
