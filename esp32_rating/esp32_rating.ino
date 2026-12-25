@@ -161,7 +161,8 @@ void loop() {
     disarm();
   }
 
-  if (ratePending && now - rateSentAt >= RESEND_MS) {
+  // So sánh có dấu: rateSentAt/okStart có thể được gán bằng millis() sau khi đã lấy `now` (trong readSerial/onPress).
+  if (ratePending && (long)(now - rateSentAt) >= (long)RESEND_MS) {
     if (rateSends >= RESEND_MAX) ratePending = false;
     else sendRate();
   }
@@ -177,7 +178,7 @@ void loop() {
   }
 
   // Đèn xanh lá: sáng 3 giây sau khi POS xác nhận đã nhận đánh giá.
-  if (okOn && now - okStart >= OK_ON_MS) okOn = false;
+  if (okOn && (long)(now - okStart) >= (long)OK_ON_MS) okOn = false;
   digitalWrite(LED_OK, okOn ? HIGH : LOW);
 
   // Đèn vàng: nháy trong lúc chờ khách bấm.
