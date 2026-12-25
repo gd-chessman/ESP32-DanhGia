@@ -13,9 +13,9 @@
 //   ERR <lý do>
 
 const char* PROTO = "VIETPOS-RATING 1";
-const int BUTTONS[3] = {25, 26, 27};   // nút 1, 2, 3 nối xuống GND
+const int BUTTONS[3] = {32, 25, 27};   // nút 1, 2, 3 nối xuống GND
 // Mỗi đèn một việc.
-const int LED_LINK = 19;    // xanh dương: sáng = đã kết nối POS, nháy = chưa kết nối
+const int LED_LINK = 18;    // xanh dương: sáng = đã kết nối POS, nháy = chưa kết nối
 const int LED_INVITE = 21;  // vàng: nháy trong lúc chờ khách bấm
 const int LED_OK = 22;      // xanh lá: sáng 3 giây khi POS đã nhận đánh giá
 const int BOARD_LED = 2;    // đèn trên board, giống đèn kết nối

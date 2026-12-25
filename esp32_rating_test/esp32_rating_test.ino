@@ -1,8 +1,8 @@
 // Chương trình thử nút đánh giá: bấm nút nào thì đèn đó sáng.
-// Nút: GPIO 25, 26, 27 (nối xuống GND). Đèn: GPIO 19 (đỏ), 21 (vàng), 22 (xanh lá).
-const int BUTTONS[3] = {25, 26, 27};
-const int LEDS[3] = {19, 21, 22};
-const char* NAMES[3] = {"Khong hai long (do)", "Binh thuong (vang)", "Hai long (xanh la)"};
+// Nút: GPIO 32, 25, 27 (nối xuống GND). Đèn: GPIO 18 (xanh dương), 21 (vàng), 22 (xanh lá).
+const int BUTTONS[3] = {32, 25, 27};
+const int LEDS[3] = {18, 21, 22};
+const char* NAMES[3] = {"Khong hai long (xanh duong)", "Binh thuong (vang)", "Hai long (xanh la)"};
 const int BOARD_LED = 2;
 const unsigned long DEBOUNCE_MS = 30;
 

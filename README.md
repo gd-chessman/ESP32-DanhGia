@@ -17,16 +17,16 @@ Bộ 3 nút bấm có đèn, cắm USB vào máy POS. Khách bấm 1 trong 3 m�
 
 | Thiết bị | Chân ESP32 |
 |---|---|
-| Nút 1 – Không hài lòng | GPIO 25 |
-| Nút 2 – Bình thường | GPIO 26 |
+| Nút 1 – Không hài lòng | GPIO 32 |
+| Nút 2 – Bình thường | GPIO 25 |
 | Nút 3 – Hài lòng | GPIO 27 |
-| Đèn xanh dương – kết nối | GPIO 19 |
+| Đèn xanh dương – kết nối | GPIO 18 |
 | Đèn vàng – mời đánh giá | GPIO 21 |
 | Đèn xanh lá – bấm thành công | GPIO 22 |
 
 ```
-GPIO 25/26/27 ──── [Nút] ──── GND
-GPIO 19/21/22 ── [150Ω] ── (+ chân dài) LED (− chân ngắn) ── GND
+GPIO 32/25/27 ──── [Nút] ──── GND
+GPIO 18/21/22 ── [150Ω] ── (+ chân dài) LED (− chân ngắn) ── GND
 ```
 
 - Nút dùng điện trở kéo lên bên trong ESP32, không cần điện trở ngoài.
@@ -42,7 +42,7 @@ Dùng với VietPOS Desktop. POS tự tìm thiết bị khi cắm USB, không c�
 
 | Đèn | Sáng như nào |
 |---|---|
-| Xanh dương (GPIO 19) | Sáng liên tục: đã kết nối POS. Nháy: chưa kết nối được |
+| Xanh dương (GPIO 18) | Sáng liên tục: đã kết nối POS. Nháy: chưa kết nối được |
 | Vàng (GPIO 21) | Nháy trong lúc chờ khách bấm |
 | Xanh lá (GPIO 22) | Sáng 3 giây khi POS đã nhận đánh giá |
 
@@ -77,7 +77,7 @@ Nạp: thay `esp32_rating_test` bằng `esp32_rating` trong các lệnh bên dư
 
 Kiểm tra dây nối, chưa kết nối POS.
 
-- Khởi động: đèn D2 trên board nháy 3 lần, rồi lần lượt bật đèn đỏ → vàng → xanh lá.
+- Khởi động: đèn D2 trên board nháy 3 lần, rồi lần lượt bật đèn xanh dương → vàng → xanh lá.
 - Giữ nút nào thì đèn tương ứng sáng.
 - Mỗi lần bấm gửi qua USB serial (115200) dòng `BTN 1`, `BTN 2` hoặc `BTN 3`.
 - Đèn D2 chớp ngắn mỗi 2 giây khi chương trình đang chạy.
