@@ -46,7 +46,7 @@ Dùng với VietPOS Desktop. POS tự tìm thiết bị khi cắm USB, không c�
 | Vàng (GPIO 21) | Nháy trong lúc chờ khách bấm |
 | Xanh lá (GPIO 22) | Sáng 3 giây khi POS đã nhận đánh giá |
 
-Khi cắm điện, 3 đèn lần lượt sáng (xanh dương → vàng → xanh lá) để kiểm tra. Đèn D2 trên board sáng giống đèn xanh dương.
+Khi cắm điện, cả 3 đèn nháy cùng lúc trong 3 giây rồi tắt để kiểm tra. Đèn D2 trên board sáng giống đèn xanh dương.
 
 **Luồng:**
 1. Thanh toán xong, POS gửi `ARM <mã đơn> 60`: đèn vàng nháy, mời khách bấm trong 60 giây.

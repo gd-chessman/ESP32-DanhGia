@@ -134,8 +134,13 @@ void setup() {
     stableState[i] = lastRead[i] = digitalRead(BUTTONS[i]);
     changedAt[i] = 0;
   }
-  // Kiểm tra đèn khi cắm điện: xanh dương → vàng → xanh lá.
-  for (int i = 0; i < 3; i++) { digitalWrite(leds[i], HIGH); delay(200); digitalWrite(leds[i], LOW); }
+  // Kiểm tra đèn khi cắm điện: cả 3 đèn nháy cùng lúc trong 3 giây rồi tắt.
+  for (int n = 0; n < 6; n++) {
+    for (int i = 0; i < 3; i++) digitalWrite(leds[i], HIGH);
+    delay(250);
+    for (int i = 0; i < 3; i++) digitalWrite(leds[i], LOW);
+    delay(250);
+  }
   Serial.print("HELLO "); Serial.println(PROTO);
 }
 
