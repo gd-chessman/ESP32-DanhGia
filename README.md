@@ -10,7 +10,7 @@ Bộ 3 nút bấm có đèn, cắm USB vào máy POS. Khách bấm 1 trong 3 m�
 | Cáp USB-C có truyền dữ liệu | 1 |
 | Nút nhấn | 3 |
 | LED 5 mm: xanh dương, vàng, xanh lá | 3 |
-| Điện trở 150Ω (dự phòng 100Ω, 47Ω) | 3 |
+| Điện trở 100Ω (đèn xanh dương), 150Ω (đèn vàng, xanh lá) | 1 + 2 |
 | Dây điện, chân cắm header 15 chân × 2 | 1 bộ |
 
 ## Nối dây
@@ -26,12 +26,13 @@ Bộ 3 nút bấm có đèn, cắm USB vào máy POS. Khách bấm 1 trong 3 m�
 
 ```
 GPIO 32/25/27 ──── [Nút] ──── GND
-GPIO 18/21/22 ── [150Ω] ── (+ chân dài) LED (− chân ngắn) ── GND
+GPIO 18    ── [100Ω] ── (+ chân dài) LED xanh dương (− chân ngắn) ── GND
+GPIO 21/22 ── [150Ω] ── (+ chân dài) LED vàng / xanh lá (− chân ngắn) ── GND
 ```
 
 - Nút dùng điện trở kéo lên bên trong ESP32, không cần điện trở ngoài.
 - Đèn mờ thì hạ điện trở xuống 100Ω. Đèn xanh lá và xanh dương có thể xuống 47Ω. Đèn vàng không dùng dưới 100Ω.
-- Đèn xanh dương cần 2,8–3,3V, gần bằng 3,3V của chân ESP32, nên có thể mờ. Nên chọn loại điện áp thấp (khoảng 2,8–3,0V) và dùng điện trở 47Ω.
+- Đèn xanh dương dùng 100Ω (47Ω thì quá chói). Vẫn chói thì tăng lên 150Ω, mờ thì hạ xuống 47Ω.
 - Không nối vào VIN, 3V3, EN.
 
 ## Chương trình chính thức (`esp32_rating`)
